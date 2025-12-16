@@ -1,0 +1,40 @@
+name: Deploy to GitHub Pages
+
+on:
+  push:
+    branches: ["main"] # Trigger saat ada push ke branch main
+
+permissions:
+  contents: write # Izin untuk nge-push ke branch gh-pages
+
+jobs:
+  build-and-deploy:
+    runs-on: ubuntu-latest
+    concurrency: ci-${{ github.ref }}
+    steps:
+      - name: Checkout 🛎️
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js ⚙️
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: 'npm' # Ubah jadi 'yarn' atau 'pnpm' jika kamu pakai itu
+
+      - name: Install Dependencies 🔧
+        run: npm ci # Gunakan 'npm install' jika tidak ada package-lock.json
+
+      - name: Build 🏗️
+        run: npm run build
+
+      # Langkah PENTING: Membuat file .nojekyll
+      # Ini mencegah GitHub Pages mengabaikan folder yang berawalan _ (seperti _next)
+      - name: Create .nojekyll file
+        run: touch out/.nojekyll
+
+      - name: Deploy to gh-pages branch 🚀
+        uses: peaceiris/actions-gh-pages@v3
+        with:
+          github_token: ${{ secrets.GITHUB_TOKEN }}
+          publish_dir: ./out # Folder default hasil 'next export' adalah 'out'
+          force_orphan: true # Opsional: membuat histori branch gh-pages bersih
